@@ -18,6 +18,7 @@ Práctica del Producto 3 de FP066 (UOC).
 ```
 ├── server.js            # Punto de entrada: arranca Express y el endpoint /graphql
 ├── db.js                # Conexión a MongoDB e índices
+├── config.js            # Variables de configuración (JWT_SECRET)
 ├── schema.js            # Esquema GraphQL: tipos, queries y mutations
 ├── resolvers.js         # Lógica de cada operación del esquema
 ├── Dockerfile           # Imagen de la API
@@ -33,8 +34,9 @@ Práctica del Producto 3 de FP066 (UOC).
 
 1. En el repositorio: **Code → Codespaces → Create codespace on main**.
 2. Espera a que termine de preparar el entorno (instala las dependencias solo).
-3. En la terminal:
+3. En la terminal, crea el `.env`, pon tu clave en `JWT_SECRET` y arranca:
    ```bash
+   cp .env.example .env
    docker compose up -d --build
    ```
 4. En la pestaña **PORTS**, abre el puerto **4000** y añade `/graphql` a la URL.
@@ -46,6 +48,7 @@ Requisito: Docker Desktop.
 ```bash
 git clone https://github.com/jadark-dev/P3-StackSolver-BackEnd.git
 cd P3-StackSolver-BackEnd
+cp .env.example .env #cambiar JWT_SECRET por una clave propia
 docker compose up -d --build
 ```
 
@@ -64,7 +67,7 @@ Requisito: Node.js 22.
 
 ```bash
 npm ci
-cp .env.example .env     # y rellena MONGODB_URI con tu usuario y contraseña de Atlas
+cp .env.example .env     # rellena MONGODB_URI con tu usuario y contraseña de Atlas y JWT_SECRET
 npm start
 ```
 
@@ -74,25 +77,58 @@ Debe aparecer `Conectado a MongoDB!`. Abre http://localhost:4000/graphql
 ## Variables de entorno
 
 | Variable | Descripción | Ejemplo |
-
+|---|---|---|
 | `MONGODB_URI` | Dirección de MongoDB | `mongodb://127.0.0.1:27017` (local) o la URI de Atlas |
 | `PORT` | Puerto de la API | `4000` |
+| `JWT_SECRET` | Clave para firmar los tokens de sesión. **Obligatoria**: sin ella la API no arranca | `una_clave_larga_inventada` |
 
 El archivo `.env` no se sube al repositorio (está en `.gitignore`).
-Con Docker Compose no hace falta: las variables se definen en `docker-compose.yml`.
+Con Docker Compose, `MONGODB_URI` y `PORT` se definen en `docker-compose.yml`, pero `JWT_SECRET` se lee del `.env`.
+
+<!-- Autenticación: cómo conseguir y usar el token -->
+## Autenticación
+
+Las **queries** son públicas. Todas las **mutaciones** (excepto `login`) necesitan un token  JWT.
+
+Al arrancar, la API crea un usuario administrador de prueba si no existe:
+
+| Email | Contraseña |
+|---|---|
+| `admin@stacksolver.com` | `admin123` |
+
+**1. Iniciar sesión** para obtener el token (válido 2 horas):
+```graphql
+mutation {
+  login(email: "admin@stacksolver.com", password: "admin123") {
+    token
+    usuario { id nombre email }
+  }
+}
+```
+
+**2. Enviar el token** en la cabecera de cada mutation:
+```
+Authorization: Bearer <token>
+```
+- En **GraphiQL**: no permite añadir cabeceras; usa Postman.
+- En **Postman**: pestaña *Headers* -> clave `Authorization`, valor `Bearer <token>`.
+
+Las contraseñas se guardan cifradas con **bcrypt** y el campo `password` nunca se devuelve en las consultas.
 
 ## Operaciones disponibles
 
 ### Queries
-`getUsuarios` -> Lista todos los usuarios 
-`getIntercambios` -> Lista todos los intercambios 
-`obtenerSeleccion(usuarioId)` -> IDs de los intercambios que ha guardado un usuario 
+- `getUsuarios` -> Lista todos los usuarios 
+- `getIntercambios` -> Lista todos los intercambios 
+- `obtenerSeleccion(usuarioId)` -> IDs de los intercambios que ha guardado un usuario 
 
 ### Mutations
 
-`crearUsuario` / `actualizarUsuario` / `borrarUsuario` -> CRUD de usuarios 
-`crearIntercambio` / `actualizarIntercambio` / `borrarIntercambio` -> CRUD de intercambios 
-`guardarSeleccion` / `quitarDeSeleccion` -> Añadir o quitar un intercambio de la selección de un usuario 
+- `login(email, password)` -> Devuelve un token JWT y los datos del usuario
+- `crearUsuario` / `actualizarUsuario` / `borrarUsuario` -> CRUD de usuarios
+- `crearUsuario` / `actualizarUsuario` / `borrarUsuario` -> CRUD de usuarios 
+- `crearIntercambio` / `actualizarIntercambio` / `borrarIntercambio` -> CRUD de intercambios 
+- `guardarSeleccion` / `quitarDeSeleccion` -> Añadir o quitar un intercambio de la selección de un usuario 
 
 ## Ejemplos
 
