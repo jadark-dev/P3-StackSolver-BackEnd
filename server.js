@@ -7,20 +7,22 @@ import { conectarDB } from './db.js';
 import { graphqlHTTP } from 'express-graphql';
 import { schema } from './schema.js';
 import { resolvers } from './resolvers.js';
-import jwt from 'jsonwebtoken'; // <-- 1. Importamos la librería JWT
+import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from './config.js'; // <-- 1. Importamos la clave desde config.js
 
 //cargamos las variables del archivo .env que son las credenciales de MongoDB
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 4000;
-// Clave secreta para los tokens (debe coincidir con la de resolvers.js)
-const JWT_SECRET = process.env.JWT_SECRET || 'mi_clave_secreta_super_segura';
+
+// 2. ELIMINADA la línea: const JWT_SECRET = process.env.JWT_SECRET || '...';
+// Ahora se usa la que viene importada de config.js
 
 //Conectamos a MongoDB antes de arrancar el servidor
 conectarDB().then(() => {
     
-    // 2. Configuramos el endpoint pasando una función (Middleware) para extraer el usuario
+    // Configuramos el endpoint pasando una función (Middleware) para extraer el usuario
     app.use('/graphql', graphqlHTTP((req) => {
         
         // Extraemos el token de la cabecera "Authorization: Bearer <token>"
@@ -42,7 +44,7 @@ conectarDB().then(() => {
             schema: schema,
             rootValue: resolvers,
             graphiql: true, // Interfaz gráfica
-            context: { user } // <-- 3. Pasamos el usuario a los resolvers
+            context: { user } // Pasamos el usuario a los resolvers
         };
     }));
 
@@ -53,3 +55,4 @@ conectarDB().then(() => {
 }).catch(err => {
     console.error("No se puede iniciar el servidor porque falló la conexión a la BD");
 });
+

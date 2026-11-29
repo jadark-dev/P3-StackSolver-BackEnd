@@ -5,9 +5,9 @@ import { getDB } from './db.js';
 import { ObjectId } from 'mongodb';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from './config.js'; // <-- 1. Importamos la clave desde config.js
 
-// Clave secreta para firmar los tokens JWT
-const JWT_SECRET = process.env.JWT_SECRET || 'mi_clave_secreta_super_segura';
+// (La línea de JWT_SECRET duplicada se ha eliminado)
 
 export const resolvers = {
     
@@ -21,14 +21,16 @@ export const resolvers = {
 
         const usuario = await db.collection("usuarios").findOne({ email: emailLimpio });
 
+        // 2. Mensaje unificado para evitar enumeración de usuarios
         if (!usuario) {
-            throw new Error("Credenciales incorrectas. El usuario no existe.");
+            throw new Error("Email o contraseña incorrectas"); // <-- CAMBIADO
         }
 
         const passwordValida = await bcrypt.compare(password, usuario.password);
 
+        // 2. Mensaje unificado
         if (!passwordValida) {
-            throw new Error("Credenciales incorrectas. La contraseña no es válida.");
+            throw new Error("Email o contraseña incorrectas"); // <-- CAMBIADO
         }
 
         const token = jwt.sign(
@@ -156,6 +158,23 @@ export const resolvers = {
         }
 
         const db = getDB();
+
+        // 3. Buscar los IDs de los intercambios del usuario antes de borrarlos
+        const intercambiosUsuario = await db.collection("intercambios").find({ usuarioId: id }).toArray();
+        const idsIntercambios = intercambiosUsuario.map(i => i._id.toHexString());
+
+        // 3. Borrar las selecciones de OTROS usuarios que apuntaban a esos intercambios
+        if (idsIntercambios.length > 0) {
+            await db.collection("selecciones").deleteMany({ intercambioId: { $in: idsIntercambios } });
+        }
+
+        // Borrar los intercambios del usuario
+        await db.collection("intercambios").deleteMany({ usuarioId: id });
+
+        // Borrar las selecciones hechas por el propio usuario
+        await db.collection("selecciones").deleteMany({ usuarioId: id });
+
+        // Finalmente, borrar al usuario
         const resultado = await db.collection("usuarios").deleteOne({
             _id: new ObjectId(id)
         });
@@ -164,11 +183,7 @@ export const resolvers = {
             throw new Error("No existe un usuario con ese identificador.");
         }
 
-        // Borrado en cascada
-        await db.collection("intercambios").deleteMany({ usuarioId: id });
-        await db.collection("selecciones").deleteMany({ usuarioId: id });
-
-        return "Usuario eliminado correctamente";
+        return "Usuario y todos sus datos asociados eliminados correctamente";
     },
 
     crearIntercambio: async ({ tipo, titulo, email, fecha, descripcion, usuarioId }, context) => {
@@ -410,3 +425,4 @@ export const resolvers = {
         return selecciones.map((seleccion) => seleccion.intercambioId);
     }
 };
+
