@@ -25,6 +25,7 @@ services:
     environment:
       MONGODB_URI: mongodb://mongo:27017
       PORT: 4000
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en el archivo .env}
     depends_on:
       mongo:
         condition: service_healthy #Espera a que MongoDB esté listo antes de arrancar la API
