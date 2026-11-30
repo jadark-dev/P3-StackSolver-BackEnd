@@ -4,6 +4,7 @@
 import { MongoClient } from "mongodb";
 import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs'; // <-- NUEVA IMPORTACIÓN
+import { prepararColecciones } from './esquemasMongo.js';
 
 //cargamos las variables del archivo .env
 dotenv.config();
@@ -20,6 +21,8 @@ export async function conectarDB() {
     try {
         await client.connect();
         db = client.db('StackSolversDB');
+        //Validación $jsonSchema e índices de búsqueda (esquemasMongo.js)
+        await prepararColecciones(db);
         
         // 1. Índices de Usuarios (email único)
         await db.collection("usuarios").createIndex(

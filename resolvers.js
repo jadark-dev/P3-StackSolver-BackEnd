@@ -6,10 +6,15 @@ import { ObjectId } from 'mongodb';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET } from './config.js'; // <-- 1. Importamos la clave desde config.js
+import { consultasAvanzadas } from './consultasAvanzadas.js';
 
 // (La línea de JWT_SECRET duplicada se ha eliminado)
 
 export const resolvers = {
+    
+    //Consultas avanzadas: filtros, paginación, $lookup y $group (consultasAvanzadas.js)
+    ...consultasAvanzadas,
+
     
     // ==========================================
     // MUTATIONS (Escritura y Autenticación)
