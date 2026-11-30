@@ -2,10 +2,10 @@
 import { buildSchema } from "graphql";
 
 export const schema = buildSchema(`
-    
+
     # TIPOS DE DATOS
 
-    type Usuario {    
+    type Usuario {
         id: ID!
         nombre: String!
         email: String!
@@ -18,19 +18,50 @@ export const schema = buildSchema(`
         email: String!
         fecha: String!
         descripcion: String!
-        usuarioId: String!    
+        usuarioId: String!
+        autor: Usuario
+    }
+
+    type PaginaIntercambios {
+        items: [Intercambio!]!
+        total: Int!
+        pagina: Int!
+        porPagina: Int!
+        totalPaginas: Int!
+    }
+
+    type ResumenTipo {
+        tipo: String!
+        total: Int!
+        ultimaFecha: String
+    }
+
+    enum OrdenFecha {
+        recientes
+        antiguos
     }
 
     type AuthPayload {
         token: String!
         usuario: Usuario!
     }
-    
+
     # Operaciones que nos permiten consultar datos
     type Query {
         getUsuarios: [Usuario]
         getIntercambios: [Intercambio]
         obtenerSeleccion(usuarioId: ID!): [ID!]!
+        buscarIntercambios(
+            tipo: String
+            texto: String
+            desde: String
+            hasta: String
+            usuarioId: ID
+            orden: OrdenFecha = recientes
+            pagina: Int = 1
+            porPagina: Int = 10
+        ): PaginaIntercambios!
+        resumenIntercambios: [ResumenTipo!]!
     }
 
     # Operaciones para modificar los datos (CRUDs)
